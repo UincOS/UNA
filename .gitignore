@@ -1,0 +1,7 @@
+# Compiled Binaries & Libraries
+una
+*.so
+
+# Build & Distribution Directories
+dist/
+build/

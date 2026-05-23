@@ -113,3 +113,14 @@ func downloadWithProgress(url, dest, title string) error {
 	pb.Stop()
 	return nil
 }
+
+func StreamRemotePackage(fileURL string) (io.ReadCloser, error) {
+    fileResp, err := http.Get(fileURL)
+    if err != nil || fileResp.StatusCode != 200 {
+        if fileResp != nil {
+            fileResp.Body.Close()
+        }
+        return nil, fmt.Errorf("download failed. URL: %s", fileURL)
+    }
+    return fileResp.Body, nil
+}

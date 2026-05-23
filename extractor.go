@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"strings"
 	"syscall"
-	"os/exec"
 	"archive/tar"
 	"compress/gzip"
 	"encoding/json"
@@ -203,12 +202,7 @@ func installPackage(unaFile string, isUpdate bool, force bool, globalBar *pterm.
         }
     }
 
-	unaBin, _ := exec.LookPath("una")
-	linkPath := filepath.Join(BinPath, meta.Name)
-	_ = os.Remove(linkPath)
-	_ = os.Symlink(unaBin, linkPath)
-
-	createDesktopShortcut(meta, appPath)
+	LinkApp(meta, appPath)
 
 	actionState := getActionState(isUpdate, force)
 	caser := cases.Title(language.English)
@@ -219,4 +213,76 @@ func installPackage(unaFile string, isUpdate bool, force bool, globalBar *pterm.
 	pterm.Println()
 	globalBar.Increment()
 	globalBar.Stop()
+}
+
+func ExtractStream(stream io.Reader, appName string, appPath string, isUpdate bool, force bool, onExtract func(string)) (Metadata, error) {
+    var meta Metadata
+    meta.Name = appName
+
+    gz, err := gzip.NewReader(stream)
+    if err != nil {
+        return meta, fmt.Errorf("invalid package format from server")
+    }
+    defer gz.Close()
+
+    tr := tar.NewReader(gz)
+
+    if isUpdate && !force {
+        _ = os.RemoveAll(appPath)
+    }
+    _ = os.MkdirAll(appPath, 0755)
+
+    ioBuffer := make([]byte, 1024*1024)
+
+    for {
+        header, err := tr.Next()
+        if err == io.EOF {
+            break
+        }
+        if err != nil {
+            break
+        }
+
+        target := filepath.Join(appPath, header.Name)
+        
+        if onExtract != nil {
+            onExtract(filepath.Base(header.Name))
+        }
+
+        switch header.Typeflag {
+        case tar.TypeDir:
+            _ = os.MkdirAll(target, 0755)
+        case tar.TypeSymlink:
+            _ = os.Remove(target)
+            _ = os.Symlink(header.Linkname, target)
+        case tar.TypeReg:
+            if force && isFileOk(target, header.Size) {
+                _, _ = io.Copy(io.Discard, tr)
+                continue
+            }
+
+            _ = os.MkdirAll(filepath.Dir(target), 0755)
+
+            if filepath.Base(header.Name) == "metadata.json" {
+                content, _ := io.ReadAll(tr)
+                _ = json.Unmarshal(content, &meta)
+                _ = os.WriteFile(target, content, 0644)
+                continue
+            }
+
+            out, err := os.Create(target)
+            if err == nil {
+                _, _ = io.CopyBuffer(out, tr, ioBuffer)
+                out.Close()
+
+                if strings.Contains(header.Name, "bin/") ||
+                    strings.Contains(header.Name, "lib/") ||
+                    strings.HasSuffix(header.Name, ".sh") ||
+                    strings.HasSuffix(header.Name, ".run") {
+                    _ = os.Chmod(target, 0755)
+                }
+            }
+        }
+    }
+    return meta, nil
 }

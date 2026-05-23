@@ -49,33 +49,42 @@ UNA is built with a modular approach for easy maintenance:
 
 ---
 
-## Installation
+## Setup & Compilation
 
 *Note: UNA is currently in active development. Use at your own risk.*
 
-To compile UNA and install it on your system:
-
 ```bash
-# Before prepare the ambient for UNA
-sudo mkdir /opt/una
-sudo mkdir /etc/una
+# Prerequisites
+# To compile UNA, you will need Go and Make installed on your system.
+
+# 1. Prepare the environment directories and default sources
+sudo mkdir -p /opt/una /etc/una
 echo '[
   {
     "url": "https://raw.githubusercontent.com/UincOS/Packages/",
     "branch": "stable"
   }
 ]' | sudo tee /etc/una/sources.json > /dev/null
+```
 
+```bash
+# 2. Clone the repository
+git clone https://github.com/UincOS/UNA.git
+cd UNA
+```
 
-# Clone the repository (for personal build/use only)
-git clone [https://github.com/Altha36/una.git](https://github.com/Altha36/una.git)
-cd una
+```bash
+# 3. Build the binary
+make una
+```
 
-# Build the binary
-go build -o una
+### Installing
 
-# Install to system path with execution permissions 
-sudo install -m 755 una /usr/local/bin/
-# or
-sudo install -m 755 una /usr/bin/
+```bash
+# Installs una to local system path with execution permissions
+sudo install -m 755 dist/una /usr/local/bin/
+```
+```bash
+# Installs una to global system path with execution permissions
+sudo install -m 755 dist/una /usr/bin/
 ```

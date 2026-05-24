@@ -6,6 +6,8 @@
 ![UNA](https://img.shields.io/badge/UNA-007bff?style=for-the-badge&labelColor=202020)
 ![Go Version](https://img.shields.io/badge/go-1.24+-blue?style=for-the-badge&logo=go)
 
+🌐 *Read this in [English](README.md).*
+
 ---
 
 ### LICENÇA & POLÍTICAS
@@ -49,7 +51,7 @@ O UNA resolve o "Dependency Hell" sem o peso de Flatpaks ou Snaps:
 sudo mkdir -p /opt/una /etc/una
 echo '[
   {
-    "url": "[https://raw.githubusercontent.com/UincOS/Packages/](https://raw.githubusercontent.com/UincOS/Packages/)",
+    "url": "https://raw.githubusercontent.com/UincOS/Packages/",
     "branch": "stable"
   }
 ]' | sudo tee /etc/una/sources.json > /dev/null

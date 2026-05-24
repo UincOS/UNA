@@ -6,7 +6,7 @@
 ![UNA](https://img.shields.io/badge/UNA-007bff?style=for-the-badge&labelColor=202020)
 ![Go Version](https://img.shields.io/badge/go-1.24+-blue?style=for-the-badge&logo=go)
 
-🌐 *Leia isso em [Português Brasileiro](README.md).*
+🌐 *Leia isso em [Português Brasileiro](README-BR.md).*
 
 ---
 

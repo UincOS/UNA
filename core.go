@@ -30,7 +30,7 @@ func LinkApp(meta Metadata, appPath string) {
 
 func fetchAndInstall(appName string, isUpdate bool, force bool) {
     if os.Geteuid() != 0 {
-        pterm.Error.Println("- Root privileges required.")
+        logger.Error("- Root privileges required.")
         return
     }
 
@@ -40,10 +40,10 @@ func fetchAndInstall(appName string, isUpdate bool, force bool) {
 
     targetPkg, selectedSource, err := FetchAllRemotePackages(appName)
     if err != nil {
-        pterm.Error.Printf("- %v\n", err)
+        logger.Error(fmt.Sprintf("- %v\n", err))
         return
     }
-    pterm.Info.Printf("+ Retrieved Metadata for: %s\n", targetPkg.Name)
+    logger.Info(fmt.Sprintf(": Retrieved Metadata for: %s", targetPkg.Name))
     globalProgress.Increment()
 
     baseURL := strings.TrimSuffix(selectedSource.URL, "/")
@@ -60,7 +60,7 @@ func fetchAndInstall(appName string, isUpdate bool, force bool) {
     hasher := sha256.New()
     teeReader := io.TeeReader(stream, hasher)
 
-    pterm.Info.Printfln("+ Established download stream for: %s", targetPkg.Name)
+    logger.Info(fmt.Sprintf(": Established download stream for: %s", targetPkg.Name))
     globalProgress.Increment()
     globalProgress.UpdateTitle(fmt.Sprintf("%-12s", "Extracting"))
 
@@ -71,19 +71,17 @@ func fetchAndInstall(appName string, isUpdate bool, force bool) {
     })
     if err != nil {
         globalProgress.UpdateTitle(fmt.Sprintf("%-12s", "Aborted"))
-        pterm.Error.Printf("- %v\n", err)
+        logger.Error(fmt.Sprintf("- %v\n", err))
         return
     }
 
     downloadedHash := hex.EncodeToString(hasher.Sum(nil))
     if !strings.EqualFold(downloadedHash, targetPkg.Hash) {
-        pterm.Error.Printfln("\n- Security Error! Package hash mismatch.\n")
-        pterm.Error.Printfln("- Expected : %s\n", targetPkg.Hash)
-        pterm.Error.Printfln("- Received : %s\n", downloadedHash)
+        logger.Error("- Security Error! Package hash mismatch.\n", "- Expected", targetPkg.Hash, "\n- Received", downloadedHash)
         
         _ = os.RemoveAll(appPath)
         globalProgress.UpdateTitle(fmt.Sprintf("%-12s", "Aborted"))
-        pterm.Error.Println("- Installation aborted and files cleaned up.")
+        logger.Error("- Installation aborted and files cleaned up.")
         return
     }
     setAppHash(appPath, downloadedHash)
@@ -93,7 +91,7 @@ func fetchAndInstall(appName string, isUpdate bool, force bool) {
         if err := runCustomInstall(scriptPath, appPath); err != nil {
             _ = os.RemoveAll(appPath)
             globalProgress.UpdateTitle(fmt.Sprintf("%-12s", "Aborted"))
-            pterm.Warning.Println("/ Custom installation failed. Rolling back...")
+            logger.Warn("/ Custom installation failed. Rolling back...")
             return
         }
     }
@@ -104,8 +102,8 @@ func fetchAndInstall(appName string, isUpdate bool, force bool) {
     caser := cases.Title(language.English)
     globalProgress.UpdateTitle(fmt.Sprintf("%-12s", caser.String(actionState)))
     
-    pterm.Info.Printfln("+ Created desktop entry for: %s", meta.Name)
-    pterm.Success.Printf("+ Package was successfully %s: %s\n", actionState, meta.Name)
+    logger.Info(fmt.Sprintf(": Created desktop entry for: %s", meta.Name))
+    logger.Info(fmt.Sprintf("+ Package was successfully %s: %s", actionState, meta.Name))
     pterm.Println()
     globalProgress.Increment()
 }

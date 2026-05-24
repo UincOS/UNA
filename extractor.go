@@ -19,6 +19,11 @@ import (
 )
 
 func installPackage(unaFile string, isUpdate bool, force bool, globalBar *pterm.ProgressbarPrinter) {
+	if os.Geteuid() != 0 {
+        logger.Error("- Root privileges required.")
+        return
+    }
+	
 	absPath, _ := filepath.Abs(unaFile)
 
 	info, err := os.Stat(absPath)
@@ -26,7 +31,7 @@ func installPackage(unaFile string, isUpdate bool, force bool, globalBar *pterm.
 		if globalBar != nil {
 			globalBar.Stop()
 		}
-		pterm.Error.Println("- The file is too small (< 500 bytes). It might be a Git LFS pointer or a corrupted package.")
+		logger.Error("- The file is too small (< 500 bytes). It might be a Git LFS pointer or a corrupted package.")
 		return
 	}
 
@@ -39,7 +44,7 @@ func installPackage(unaFile string, isUpdate bool, force bool, globalBar *pterm.
 	if verifyStorage(packageBytes, storageBytes) {
 		if globalBar != nil {
 			globalBar.UpdateTitle(fmt.Sprintf("%-12s", "Aborted"))
-			pterm.Error.Printfln("- Not enough storage for %s. %v < %v", getActionVerb(isUpdate, force), toMegaByte(uint64(storageBytes)), toMegaByte(uint64(packageBytes)))
+			logger.Error(fmt.Sprintf("- Not enough storage for %s. %v < %v", getActionVerb(isUpdate, force), toXByte(uint64(storageBytes)), toXByte(uint64(packageBytes))))
 			globalBar.Increment()
 			globalBar.Stop()
 			return
@@ -55,7 +60,7 @@ func installPackage(unaFile string, isUpdate bool, force bool, globalBar *pterm.
 		if globalBar != nil {
 			globalBar.Stop()
 		}
-		pterm.Error.Printf("- Failed to open package: %v\n", err)
+		logger.Error(fmt.Sprintf("- Failed to open package: %v\n", err))
 		return
 	}
 	defer f.Close()
@@ -65,12 +70,12 @@ func installPackage(unaFile string, isUpdate bool, force bool, globalBar *pterm.
 		if globalBar != nil {
 			globalBar.Stop()
 		}
-		pterm.Error.Printf("- Invalid gzip format: %v\n", err)
+		logger.Error(fmt.Sprintf("- Invalid gzip format: %v\n", err))
 
 		sniff := make([]byte, 512)
 		_, _ = f.ReadAt(sniff, 0)
 		if strings.Contains(string(sniff), "<!DOCTYPE html") || strings.Contains(string(sniff), "<html>") {
-			pterm.Warning.Println("/ The file is an HTML page, not a package. Please check repository URL in sources.")
+			logger.Warn("/ The file is an HTML page, not a package. Please check repository URL in sources.")
 		}
 		return
 	}
@@ -102,7 +107,7 @@ func installPackage(unaFile string, isUpdate bool, force bool, globalBar *pterm.
 			WithTitle(fmt.Sprintf("%-12s", "Installing")).
 			Start()
 
-		pterm.Info.Printf("+ Founded local metadata for: %s\n", meta.Name)
+		logger.Info(fmt.Sprintf(": Founded local metadata for: %s\n", meta.Name))
 		globalBar.Increment()
 	} else {
 		globalBar.Total = totalFiles + 3
@@ -114,7 +119,7 @@ func installPackage(unaFile string, isUpdate bool, force bool, globalBar *pterm.
 		if globalBar != nil {
 			globalBar.Stop()
 		}
-		pterm.Error.Printf("- Failed to reset gzip reader: %v\n", err)
+		logger.Error(fmt.Sprintf("- Failed to reset gzip reader: %v\n", err))
 		return
 	}
 	defer gz.Close()
@@ -151,7 +156,7 @@ func installPackage(unaFile string, isUpdate bool, force bool, globalBar *pterm.
 			_ = os.Remove(target)
 			err := os.Symlink(header.Linkname, target)
 			if err != nil {
-				pterm.Warning.Printf("/ Error creating link %s: %v\n", target, err)
+				logger.Warn(fmt.Sprintf("/ Error creating link %s: %v\n", target, err))
 			}
 
 		case tar.TypeReg:
@@ -177,7 +182,7 @@ func installPackage(unaFile string, isUpdate bool, force bool, globalBar *pterm.
 				}
 			}
 		default:
-			pterm.Debug.Printf("> Unsupported file type: %v in %s\n", header.Typeflag, header.Name)
+			logger.Debug(fmt.Sprintf("> Unsupported file type: %v in %s", header.Typeflag, header.Name))
 		}
 
 		if globalBar != nil {
@@ -186,7 +191,7 @@ func installPackage(unaFile string, isUpdate bool, force bool, globalBar *pterm.
 	}
 
 	if isLocal {
-		pterm.Info.Printfln("+ Extracted files for: %s", meta.Name)
+		logger.Info(fmt.Sprintf(": Extracted files for: %s", meta.Name))
 		globalBar.Increment()
 	}
 
@@ -195,7 +200,7 @@ func installPackage(unaFile string, isUpdate bool, force bool, globalBar *pterm.
         if err := runCustomInstall(scriptPath, appPath); err != nil {
             _ = os.RemoveAll(appPath)
             globalBar.UpdateTitle(fmt.Sprintf("%-12s", "Aborted"))
-            pterm.Warning.Println("/ Custom installation failed. Rolling back...")
+            logger.Warn("/ Custom installation failed. Rolling back...")
             globalBar.Increment()
             globalBar.Stop()
             return
@@ -208,8 +213,8 @@ func installPackage(unaFile string, isUpdate bool, force bool, globalBar *pterm.
 	caser := cases.Title(language.English)
 
 	globalBar.UpdateTitle(fmt.Sprintf("%-12s", caser.String(actionState)))
-	pterm.Info.Printfln("+ Created desktop entry for: %s", meta.Name)
-	pterm.Success.Printf("+ Package was successfully %s: %s\n", meta.Name, actionState)
+	logger.Info(fmt.Sprintf(": Created desktop entry for: %s", meta.Name))
+	logger.Info(fmt.Sprintf("+ Package was successfully %s: %s", meta.Name, actionState))
 	pterm.Println()
 	globalBar.Increment()
 	globalBar.Stop()

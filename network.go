@@ -46,7 +46,7 @@ func FetchAllRemotePackages(appName string) (*RepoPackage, *RepoSource, error) {
         }
     }
 
-    return nil, nil, fmt.Errorf("package '%s' not found in repositories", appName)
+    return nil, nil, fmt.Errorf("Package '%s' not found in repositories", appName)
 }
 
 func downloadWithProgress(url, dest, title string) error {
@@ -57,7 +57,7 @@ func downloadWithProgress(url, dest, title string) error {
 	defer resp.Body.Close()
 
 	if resp.StatusCode != 200 {
-		return fmt.Errorf("server returned HTTP %d", resp.StatusCode)
+		return fmt.Errorf("Server returned HTTP %d", resp.StatusCode)
 	}
 
 	out, err := os.Create(dest)
@@ -120,7 +120,7 @@ func StreamRemotePackage(fileURL string) (io.ReadCloser, error) {
         if fileResp != nil {
             fileResp.Body.Close()
         }
-        return nil, fmt.Errorf("download failed. URL: %s", fileURL)
+        return nil, fmt.Errorf("Download failed. URL: %s", fileURL)
     }
     return fileResp.Body, nil
 }

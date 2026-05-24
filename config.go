@@ -5,6 +5,7 @@ package main
 
 import (
 	"os"
+	"log/slog"
 	"encoding/json"
 	"github.com/pterm/pterm"
 )
@@ -23,6 +24,11 @@ const (
 	LockFile     = "/tmp/una.lock"
 	ConfigDir    = "/etc/una"
 	SourcesFile  = "/etc/una/sources.json"
+)
+
+var (
+	handler = pterm.NewSlogHandler(&pterm.DefaultLogger)
+	logger = slog.New(handler)
 )
 
 var unaBarStyle = pterm.DefaultProgressbar.

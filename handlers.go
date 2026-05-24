@@ -23,18 +23,18 @@ func showHelp() {
 		[]string{"-l, list", "List installed packages"},
 		[]string{"-info, information", "Show package details"},
 	}
-	_ = pterm.DefaultTable.WithData(table).Render()
+	pterm.DefaultTable.WithData(table).Render()
 }
 
 func showAppInfo(name string) {
 	if getVersionInstalled(name) == "" {
-		pterm.Error.Printf("- Package '%s' is not installed.\n", name)
+		logger.Error(fmt.Sprintf("- Package '%s' is not installed.\n", name))
 		return
 	}
 
 	raw, err := os.ReadFile(filepath.Join(StoreBase, name, "metadata.json"))
 	if err != nil {
-		pterm.Error.Println("- Metadata file is missing or corrupted.")
+		logger.Error("- Metadata file is missing or corrupted.")
 		return
 	}
 	var m Metadata
@@ -45,13 +45,13 @@ func showAppInfo(name string) {
 
 func listPackages() {
 	if _, err := os.Stat(StoreBase); os.IsNotExist(err) {
-		pterm.Warning.Println("/ No packages installed.")
+		logger.Warn("/ No packages installed.")
 		return
 	}
 
 	files, _ := os.ReadDir(StoreBase)
 	if len(files) == 0 {
-		pterm.Warning.Println("/ No packages installed.")
+		logger.Warn("/ No packages installed.")
 		return
 	}
 
@@ -68,7 +68,7 @@ func listPackages() {
 	}
 
 	if !found {
-		pterm.Warning.Println("/ No valid packages found.")
+		logger.Warn("/ No valid packages found.")
 		return
 	}
 	_ = pterm.DefaultTable.WithHasHeader().WithData(tableData).Render()
@@ -76,7 +76,7 @@ func listPackages() {
 
 func handleAddRepo(args []string) {
 	if os.Geteuid() != 0 {
-		pterm.Error.Println("- Root required.")
+		logger.Error("- Root privileges required.")
 		return
 	}
 	if len(args) < 2 {
@@ -87,19 +87,20 @@ func handleAddRepo(args []string) {
 	sources = append(sources, RepoSource{URL: url, Branch: targetBranch})
 	data, _ := json.MarshalIndent(sources, "", "  ")
 	_ = os.WriteFile(SourcesFile, data, 0644)
-	pterm.Success.Printf("+ Repository added: %s\n", url)
+	logger.Info(fmt.Sprintf("+ Repository added: %s\n", url))
 }
 
 func handleInstall(args []string, isUpdate bool, force bool) {
 	if len(args) < 2 {
-		pterm.Error.Println("- Package name or .una file required.")
+		logger.Error("- Package name or .una file required.")
 		return
 	}
 	target := args[1]
 
 	if (isUpdate || force) && !strings.HasSuffix(target, ".una") {
 		if getVersionInstalled(target) == "" {
-			pterm.Error.Printf("- Package '%s' is not installed. Use 'una -i %s' to install.", target, target)
+			logger.Error(fmt.Sprintf("- Package '%s' is not installed.", target))
+			logger.Info(fmt.Sprintf(": Use 'una -i %s' to install.", target))
 			return
 		}
 	}
@@ -114,8 +115,8 @@ func handleInstall(args []string, isUpdate bool, force bool) {
 
 		currentVersion := getVersionInstalled(appName)
 		if currentVersion != "" {
-			pterm.Warning.Printf("/ Package '%s' is already installed (Version: %s).\n", appName, currentVersion)
-			pterm.Info.Println("+ Use 'una -u <app>' to update or 'una -f <app>' to fix.")
+			logger.Warn(fmt.Sprintf("/ Package '%s' is already installed (Version: %s).", appName, currentVersion))
+			logger.Info(": Use 'una -u <app>' to update or 'una -f <app>' to fix.")
 			return
 		}
 	}
@@ -134,20 +135,18 @@ func handleInstall(args []string, isUpdate bool, force bool) {
 
 func handleRemove(args []string) {
 	if os.Geteuid() != 0 {
-		pterm.Println()
-		pterm.Error.Println("Root privileges required to remove packages.")
+		logger.Error("- Root privileges required.")
 		return
 	}
 	if len(args) < 2 {
 		pterm.Println()
-		pterm.Error.Println("Usage: una -r <package>")
+		logger.Error("- Usage: una -r <package>")
 		return
 	}
 	name := args[1]
 
 	if getVersionInstalled(name) == "" {
-		pterm.Println()
-		pterm.Error.Printf("- Package '%s' not found. Nothing to remove.\n", name)
+		logger.Error(fmt.Sprintf("- Package '%s' not found. Nothing to remove.", name))
 		return
 	}
 
@@ -196,26 +195,26 @@ func handleRemove(args []string) {
 		_ = os.Remove(path)
 		p.Increment()
 	}
-	pterm.Info.Printfln("- Removed files for: %s", name)
+	logger.Info(fmt.Sprintf(": Removed files for: %s", name))
 
 	if _, err := os.Stat(binLink); err == nil {
 		p.UpdateTitle("Removing binary link...")
 		_ = os.Remove(binLink)
 		p.Increment()
-		pterm.Info.Printf("- Removed binary link: %s\n", name)
+		logger.Info(fmt.Sprintf(": Removed binary link: %s", name))
 	}
 
 	if _, err := os.Stat(desktopFile); err == nil {
 		p.UpdateTitle("Removing desktop shortcut...")
 		_ = os.Remove(desktopFile)
 		p.Increment()
-		pterm.Info.Printf("- Removed desktop entry: %s\n", name)
+		logger.Info(fmt.Sprintf(": Removed desktop entry: %s", name))
 	}
 
 	actionState := "Removed"
 	caser := cases.Title(language.English)
 	p.UpdateTitle(fmt.Sprintf("%-12s", caser.String(actionState)))
-	pterm.Success.Printf("- Package was successfully removed: %s\n", name)
+	logger.Info(fmt.Sprintf("+ Package was successfully removed: %s", name))
 	pterm.Println()
 	p.Increment()
 	p.Stop()

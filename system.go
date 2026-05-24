@@ -11,7 +11,6 @@ import (
 	"os/exec"
 	"encoding/json"
 	"path/filepath"
-	"github.com/pterm/pterm"
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
 )
@@ -21,13 +20,13 @@ func launchApp(appName string) {
 	metaPath := filepath.Join(appDir, "metadata.json")
 
 	if _, err := os.Stat(metaPath); os.IsNotExist(err) {
-		pterm.Error.Printf("- Application %s not found in store (%s).", appName, StoreBase)
+		logger.Error(fmt.Sprintf("- Application %s not found in store (%s).", appName, StoreBase))
 		os.Exit(1)
 	}
 
 	raw, err := os.ReadFile(metaPath)
 	if err != nil {
-		pterm.Error.Printf("- Failed to read metadata for %s. Package might be corrupted.", appName)
+		logger.Error(fmt.Sprintf("- Failed to read metadata for %s. Package might be corrupted.", appName))
 		os.Exit(1)
 	}
 	var meta Metadata
@@ -38,7 +37,7 @@ func launchApp(appName string) {
 	libDir := filepath.Join(appDir, "lib")
 
 	if _, err := os.Stat(binPath); os.IsNotExist(err) {
-		pterm.Error.Printf("- Executable binary '%s' not found at %s", meta.Exec, binPath)
+		logger.Error(fmt.Sprintf("- Executable binary '%s' not found at %s", meta.Exec, binPath))
 		os.Exit(1)
 	}
 
@@ -63,14 +62,14 @@ func launchApp(appName string) {
 		appArgs = append(appArgs, os.Args[3:]...)
 	}
 
-	pterm.Debug.Printf("> Launching %s with LD_LIBRARY_PATH isolation...", appName)
+	logger.Debug(fmt.Sprintf("> Launching %s with LD_LIBRARY_PATH isolation...", appName))
 
 	_ = os.Chdir(binDir)
 
 	err = syscall.Exec(binPath, appArgs, finalEnv)
 
 	if err != nil {
-		pterm.Error.Printf("- Critical failure launching %s: %v", appName, err)
+		logger.Error(fmt.Sprintf("- Critical failure launching %s: %v", appName, err))
 		os.Exit(1)
 	}
 }
@@ -106,7 +105,7 @@ func createDesktopShortcut(meta Metadata, appPath string) {
 func runCustomInstall(jsonPath string, appPath string) error {
     data, err := os.ReadFile(jsonPath)
     if err != nil {
-        pterm.Error.Printf("- Failed to read installation manifest: %v\n", err)
+        logger.Error(fmt.Sprintf("- Failed to read installation manifest: %v", err))
         return err
     }
 
@@ -121,13 +120,13 @@ func runCustomInstall(jsonPath string, appPath string) error {
     }
 
     for _, step := range manifest.Steps {
-        pterm.Info.Printf("+ Step: %s\n", step.Name)
+        logger.Info(fmt.Sprintf(": Step: %s", step.Name))
 
         switch step.Type {
         case "download":
             err := downloadWithProgress(step.URL, step.Dest, "Downloading external resource")
             if err != nil {
-                pterm.Error.Printf("- Download failed: %v\n", err)
+                logger.Error(fmt.Sprintf("- Download failed: %v", err))
                 return err
             }
 
@@ -142,7 +141,7 @@ func runCustomInstall(jsonPath string, appPath string) error {
             
             err := cmd.Run()
             if err != nil {
-                pterm.Error.Printf("- Execution failed for step: %s\n", step.Name)
+                logger.Error(fmt.Sprintf("- Execution failed for step: %s", step.Name))
                 return err
             }
         }

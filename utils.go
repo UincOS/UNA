@@ -131,6 +131,15 @@ func verifyStorage(packageBytes int64, storageBytes uint64) bool {
 	return false
 }
 
-func toMegaByte(value uint64) uint64 {
-	return value/1024/1024
+func toXByte(value uint64) string {
+	mb := value / 1024 / 1024
+	if mb < 1000 {
+		return strconv.FormatUint(mb, 10) + "MB"
+	}
+	gb := mb / 1024
+	if gb < 1000 {
+		return strconv.FormatUint(gb, 10) + "GB"
+	}
+	tb := gb / 1024
+	return strconv.FormatUint(tb, 10) + "TB"
 }

@@ -1,8 +1,11 @@
 # UNA Package Manager
-> **© 2026 Altha36. Licensed under the Altha Source License v2.0 (ASL-2.0). See NOTICE for commercial restrictions.**
+> **© 2026 Altha36. Licensed under the GNU General Public License v3 (GPL-3.0-or-later).**
+
+### ⚠️ Trademark Notice
+The names **UNA**, **Altha36**, **GatiHost**, and **UincOS** are trademarks belonging to the project creator. While the source code is free and open under the GPLv3, you **cannot** use these names or logos in modified versions or forks distributed to third parties without explicit permission. Modified versions must be clearly rebranded under a different name.
 
 ![Altha36](https://img.shields.io/badge/Altha36-Project-feca74?style=for-the-badge&labelColor=202020)
-![ASL-2.0](https://img.shields.io/badge/License-ASL_v2.0-feca74?style=for-the-badge&labelColor=202020)
+![GPL-3.0](https://img.shields.io/badge/License-GPL_v3-feca74?style=for-the-badge&labelColor=202020)
 ![UNA](https://img.shields.io/badge/UNA-007bff?style=for-the-badge&labelColor=202020)
 ![Go Version](https://img.shields.io/badge/go-1.24+-blue?style=for-the-badge&logo=go)
 

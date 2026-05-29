@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: ASL-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) 2026 Altha36. All rights reserved.
 
 package main
